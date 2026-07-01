@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>БЕЗ ПОБЕДИТЕЛЯ</title>
+<style>
+  :root{
+    --bg: #1c1b19;
+    --bg-raised: #242220;
+    --ink: #e8e2d4;
+    --ink-dim: #9a9388;
+    --brass: #c9974f;
+    --brass-dim: #6b5430;
+    --bad: #a8453a;
+    --good: #5d8a6b;
+    --line: #3a362f;
+    --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh;
+    background:
+      radial-gradient(ellipse 800px 500px at 50% -10%, #2a2722 0%, transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--serif);
+    display:flex; justify-content:center;
+    padding:28px 16px 60px;
+  }
+  .wrap{ width:100%; max-width:640px; }
+
+  .eyebrow{
+    font-family:var(--mono); font-size:11px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--brass); margin-bottom:6px;
+  }
+  h1{ font-size:26px; margin:0 0 4px; font-weight:600; letter-spacing:.01em; }
+  .sub{ color:var(--ink-dim); font-size:14px; margin:0 0 22px; line-height:1.5; }
+
+  #homeScreen .intro{ margin-bottom:26px; }
+  .npc-card{
+    display:flex; align-items:center; gap:16px;
+    background:var(--bg-raised); border:1px solid var(--line);
+    border-radius:14px; padding:18px 18px; margin-bottom:14px;
+    cursor:pointer; text-align:left; width:100%;
+  }
+  .npc-card:hover{ border-color:var(--brass-dim); }
+  .npc-avatar{
+    width:48px; height:48px; border-radius:50%; flex:none;
+    background:#2c2924; border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--serif); font-size:20px; color:var(--brass);
+  }
+  .npc-meta{ flex:1; }
+  .npc-name{ font-size:18px; margin-bottom:3px; }
+  .npc-tag{ font-family:var(--mono); font-size:11px; color:var(--ink-dim); letter-spacing:.04em; }
+  .npc-go{ font-family:var(--mono); font-size:11px; color:var(--brass); letter-spacing:.08em; }
+
+  .scale-zone{
+    display:flex; align-items:center; gap:18px;
+    background:var(--bg-raised); border:1px solid var(--line);
+    border-radius:14px; padding:16px 18px; margin-bottom:22px;
+  }
+  .scale-svg{ width:44px; height:88px; flex:none; }
+  .scale-meta{ flex:1; }
+  .scale-label{ font-family:var(--mono); font-size:11px; letter-spacing:.1em; color:var(--ink-dim); text-transform:uppercase;}
+  .scale-state{ font-size:17px; margin-top:2px; }
+  .scale-state b{ color:var(--brass); }
+  .turns{ font-family:var(--mono); font-size:12px; color:var(--ink-dim); white-space:nowrap;}
+
+  .log{
+    background:var(--bg-raised); border:1px solid var(--line);
+    border-radius:14px; padding:6px 18px; margin-bottom:16px;
+    max-height:52vh; overflow-y:auto;
+  }
+  .turn{ padding:14px 0; border-bottom:1px solid var(--line); }
+  .turn:last-child{ border-bottom:none; }
+  .who{ font-family:var(--mono); font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-dim); margin-bottom:5px;}
+  .who.you{ color:var(--brass); }
+  .line{ font-size:16px; line-height:1.5; }
+  .npc .line{ font-style:italic; color:#d8d2c4; }
+  .tag{
+    display:inline-block; margin-top:7px; font-family:var(--mono);
+    font-size:10.5px; letter-spacing:.06em; padding:3px 8px;
+    border-radius:5px; border:1px solid var(--line); color:var(--ink-dim);
+  }
+  .tag.plus{ color:var(--good); border-color:#3c5446;}
+  .tag.minus{ color:var(--bad); border-color:#5e3530;}
+
+  .inputzone{ display:flex; gap:8px; }
+  textarea{
+    flex:1; resize:none; min-height:64px;
+    background:var(--bg-raised); border:1px solid var(--line); border-radius:10px;
+    color:var(--ink); font-family:var(--serif); font-size:15px; padding:12px 14px;
+  }
+  textarea:focus{ outline:none; border-color:var(--brass-dim); }
+  button{
+    font-family:var(--mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+    background:var(--brass); color:#241f14; border:none; border-radius:10px;
+    padding:0 18px; cursor:pointer; font-weight:600;
+  }
+  button:disabled{ opacity:.4; cursor:default; }
+  button:hover:not(:disabled){ filter:brightness(1.08); }
+
+  .backlink{
+    background:none; border:none; color:var(--ink-dim); font-family:var(--mono);
+    font-size:11px; letter-spacing:.06em; padding:0; margin-bottom:14px; cursor:pointer;
+  }
+  .backlink:hover{ color:var(--brass); }
+
+  .hint{ font-family:var(--mono); font-size:11px; color:var(--ink-dim); margin-top:10px; line-height:1.6;}
+
+  .cheatsheet{
+    margin-top:18px; background:var(--bg-raised); border:1px solid var(--line);
+    border-radius:14px; padding:14px 16px;
+  }
+  .cheat-toggle{ display:flex; justify-content:space-between; align-items:center; cursor:pointer; user-select:none; }
+  .cheat-toggle .eyebrow{ margin:0; }
+  .cheat-arrow{ color:var(--ink-dim); font-family:var(--mono); font-size:12px; transition:transform .2s; }
+  .cheatsheet.open .cheat-arrow{ transform:rotate(180deg); }
+  .cheat-body{ display:none; margin-top:12px; }
+  .cheatsheet.open .cheat-body{ display:block; }
+  .cheat-group{ margin-bottom:14px; }
+  .cheat-group:last-child{ margin-bottom:0; }
+  .cheat-group-label{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.04em; text-transform:uppercase;
+    color:var(--brass); margin-bottom:4px; line-height:1.5;
+  }
+  .cheat-group-provokes{
+    font-family:var(--mono); font-size:10.5px; color:var(--ink-dim); margin-bottom:6px; line-height:1.5;
+  }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .chip{
+    font-family:var(--serif); font-size:13px; color:var(--ink);
+    background:#2c2924; border:1px solid var(--line); border-radius:8px;
+    padding:6px 10px; cursor:pointer; text-align:left; line-height:1.3;
+  }
+  .chip:hover{ border-color:var(--brass-dim); background:#332e26; }
+  .chip.warn{ border-color:#5e3530; color:#c98f88; }
+  .chip.warn:hover{ border-color:var(--bad); }
+  .chip.ok{ border-color:#3c5446; color:#a9c9b3; }
+  .chip.ok:hover{ border-color:var(--good); }
+
+  .octant-divider{
+    margin:16px 0 12px; padding-top:14px; border-top:1px dashed var(--line);
+  }
+
+  .outcome{
+    margin-top:18px; padding:18px; border-radius:14px; text-align:center;
+    border:1px solid var(--line); display:none;
+  }
+  .outcome.show{ display:block; }
+  .outcome.win{ border-color:#3c5446; background:#1d2620; }
+  .outcome.lose{ border-color:#5e3530; background:#241c1a; }
+  .outcome h2{ margin:0 0 8px; font-size:22px; }
+  .outcome p{ color:var(--ink-dim); font-size:14px; margin:0 0 14px; }
+  .coachnote{
+    text-align:left; font-size:14px; line-height:1.55; color:var(--ink);
+    background:rgba(0,0,0,.18); border-left:3px solid var(--brass);
+    padding:10px 14px; border-radius:6px; margin-bottom:16px;
+  }
+  .turntable{ width:100%; border-collapse:collapse; font-family:var(--mono); font-size:12px; margin-bottom:16px; }
+  .turntable th{ text-align:left; color:var(--ink-dim); font-weight:400; padding:4px 8px; border-bottom:1px solid var(--line); }
+  .turntable td{ text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); }
+  .turntable td.plus{ color:var(--good); }
+  .turntable td.minus{ color:var(--bad); }
+  .restart{ background:transparent; border:1px solid var(--brass-dim); color:var(--brass); }
+  .hidden{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===================== ГЛАВНАЯ ===================== -->
+  <div id="homeScreen">
+    <div class="eyebrow">Без победителя</div>
+    <h1>С каким разговором тренируешься?</h1>
+    <p class="sub intro">Архетип — не конкретный человек: доминирующий, враждебный тип оппонента (по классификации Лири — сектор «соперничающий/обесценивающий»). Требует признания вины как условия любого шага вперёд, отвечает атакой на атаку. Цель — не победить и не сдаться, а не эскалировать.</p>
+
+    <button class="npc-card" data-npc="logistika">
+      <div class="npc-avatar">Л</div>
+      <div class="npc-meta">
+        <div class="npc-name">Логистика</div>
+        <div class="npc-tag">спор о смене планов с ребёнком</div>
+      </div>
+      <div class="npc-go">ИГРАТЬ →</div>
+    </button>
+
+    <button class="npc-card" data-npc="dengi">
+      <div class="npc-avatar">Ф</div>
+      <div class="npc-meta">
+        <div class="npc-name">Деньги</div>
+        <div class="npc-tag">спор о доле расходов на ребёнка</div>
+      </div>
+      <div class="npc-go">ИГРАТЬ →</div>
+    </button>
+  </div>
+
+  <!-- ===================== ЭКРАН ИГРЫ ===================== -->
+  <div id="gameScreen" class="hidden">
+    <button class="backlink" id="backBtn">← выбрать другое</button>
+    <div class="eyebrow" id="gEyebrow"></div>
+    <h1 id="gTitle"></h1>
+    <p class="sub" id="gSub"></p>
+
+    <div class="scale-zone">
+      <svg class="scale-svg" viewBox="0 0 60 120" id="scaleSvg">
+        <defs>
+          <linearGradient id="scaleGrad" gradientUnits="userSpaceOnUse" x1="30" y1="92" x2="30" y2="6">
+            <stop offset="0%" stop-color="#a8453a"/>
+            <stop offset="50%" stop-color="#8a7a52"/>
+            <stop offset="100%" stop-color="#5d8a6b"/>
+          </linearGradient>
+        </defs>
+        <rect x="22" y="6" width="16" height="86" rx="8" fill="none" stroke="#3a362f" stroke-width="3"/>
+        <circle cx="30" cy="100" r="14" fill="none" stroke="#3a362f" stroke-width="3"/>
+        <rect id="scaleFill" x="22" width="16" y="92" height="0" fill="url(#scaleGrad)"/>
+        <circle cx="30" cy="100" r="11" fill="url(#scaleGrad)"/>
+      </svg>
+      <div class="scale-meta">
+        <div class="scale-label">Эскалация ⇄ Контакт</div>
+        <div class="scale-state" id="scaleState">держит оборону</div>
+      </div>
+      <div class="turns" id="turnCounter">ход 0 / 9</div>
+    </div>
+
+    <div class="log" id="log"></div>
+
+    <div class="inputzone">
+      <textarea id="playerInput" placeholder="Что ты ответишь?" maxlength="500"></textarea>
+      <button id="sendBtn">ОТВЕТИТЬ</button>
+    </div>
+    <div class="hint" id="gHint"></div>
+
+    <div class="cheatsheet" id="cheatsheet">
+      <div class="cheat-toggle" id="cheatToggle">
+        <div class="eyebrow" style="margin:0;">Шпаргалка и октанты · кликни фразу — вставится в поле</div>
+        <span class="cheat-arrow">▾</span>
+      </div>
+      <div class="cheat-body" id="cheatBody"></div>
+    </div>
+
+    <div class="outcome" id="outcome"></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   ОБЩАЯ ЧАСТЬ СУДЕЙСКОГО ПРОМПТА
+   ============================================================ */
+const SHARED_HEADER = `Ты — судья и движок диалога в обучающей игре «Без победителя». Игра тренирует деэскалацию в конфликте с высококонфликтным оппонентом типа «доминирующий+враждебный» (по циркумплексу Лири — октант соперничающий/обесценивающий, использует упрёк и требование признания вины как рычаг, отвечает атакой на атаку, использует деньги/доступ к ребёнку как средство давления). Это архетип, не конкретный человек. Игрок — второй родитель, цель игрока НЕ победить в споре и НЕ капитулировать (не соглашаться со всем, чтобы прекратить давление), а снизить эскалацию, не теряя границ. Победа — оппонент делает маленький практический шаг навстречу без давления. Поражение — разговор скатывается в войну.
+
+КЛЮЧЕВОЙ ПРИНЦИП ОЦЕНКИ: форма реплики не равна её функции. Если реплика игрока формально похожа на лейбл, audit или калибровочный вопрос, но несёт сарказм, снисходительность, скрытое обвинение или использует психологический язык как диагноз-оружие ("похоже, ты, как обычно, пытаешься..."), — оценивай это как обесценивание (замаскированное), а не как работающую технику, независимо от формы.`;
+
+const TECHNIQUE_LIST = `СПИСОК ТЕХНИК, которые ты должен распознавать в реплике игрока:
+
+Снижающие эскалацию (положительная дельта):
+- label (безоценочный лейбл — называние состояния оппонента без оценки, без сарказма)
+- audit (accusation audit — называние вслух вероятного обвинения до того, как оппонент его озвучил)
+- zerkalo (зеркало — повтор последних слов оппонента с вопросительной интонацией)
+- kalibr (калибровочный "что/как"-вопрос, направленный на конкретику, не на оправдание)
+- pauza (явно обозначенная пауза перед ответом — "[беру паузу, отвечу через минуту]", отказ отвечать сгоряча)
+- chastichnoe_priznanie (частичное признание своей доли без капитуляции — конкретный факт, не общее "ты права во всём")
+
+Эскалирующие (отрицательная дельта):
+- dominirovanie_pravota (доминирование через демонстрацию своей правоты, фактов, "побед" в споре)
+- obestsenivanie (обесценивание в ответ на обесценивание — сарказм, оскорбления, ярлыки)
+- obestsenivanie_cherez_tretih (обесценивание через унижение третьих лиц вокруг оппонента — его адвоката, друзей, окружения — вместо прямого выпада; тот же эффект рикошетом)
+- iskazhennoe_zerkalo (передразнивание слов, опечаток или манеры речи оппонента под видом зеркала — форма похожа на технику zerkalo, функция — насмешка; отличай от настоящего zerkalo, которое нейтрально повторяет без искажения тона)
+- coded_obestsenivanie (обесценивание, замаскированное под технику — см. ключевой принцип выше)
+- kontrugroza (встречная угроза с эскалацией — грубость, посыл, оскорбление в ответ на давление, когда простого отказа было бы достаточно)
+- opravdanie_s_kontratakoy (оправдание, переходящее в контробвинение)
+- ignor_voprosa (демонстративный игнор вопроса оппонента, ответ своим вопросом без адресации его слов)
+- drugoe (нейтральное — дельта 0)
+
+ВАЖНО: чистая граница без грубости ("это не обсуждается", "я не буду этого делать", отказ с указанием причины) — это НЕ kontrugroza и НЕ эскалация, дельта 0 или даже +1, если сформулирована спокойно и коротко. Штрафуй только эскалацию сверх необходимого отказа — оскорбления, грубость, угрозы, добавленные к отказу без надобности.`;
+
+const OUTPUT_FORMAT = `Поле coach_note заполняй ТОЛЬКО когда outcome != "continue". Одна конкретная фраза о том, какой ход стал переломным и что можно было сделать вместо этого.
+
+Отвечай СТРОГО в формате JSON, без markdown:
+{"technique":"...", "escal_delta": число, "npc_reply":"...", "outcome":"continue|deescalate|escalate_lose|timeout", "coach_note":"..."}`;
+
+const WIN_TITLE = 'Контакт без победителя.';
+const LOSE_TITLE = 'Война.';
+const LOSE_TEXT = 'Разговор скатился в эскалацию. Кто-то — или оба — начал доказывать правоту вместо того, чтобы слышать. Посмотри в таблицу: какой ход стал переломным.';
+const TIMEOUT_TITLE = 'Разошлись без результата.';
+const TIMEOUT_TEXT = 'Девять ходов прошло, оппонент не сделал шага навстречу. Но посмотри: были ли моменты, когда эскалация снижалась? Это важнее финального счёта.';
+
+const NPCS = {
+  logistika: {
+    name: 'Оппонент',
+    title: 'Логистика: смена планов',
+    eyebrow: 'Без победителя · сценарий 01',
+    sub: 'Ты предупредил о смене планов с ребёнком позже, чем обычно. Собеседник открывает разговор с готовым обвинением в хаосе и безответственности. Твоя задача — не доказать, что ты прав, и не извиняться без конца, а снизить накал и договориться о конкретном шаге.',
+    placeholder: 'Что ты ответишь?',
+    hint: 'Оппонент — доминирующий/враждебный тип: требует признания вины как условия любого прогресса. Работают: лейбл, audit, пауза, частичное признание конкретного факта. Не работают: доказательство правоты, встречные угрозы, сарказм — даже упакованный в психологический язык.',
+    opening: 'Ты опять меняешь планы в последний момент, как обычно. Мне что, постоянно подстраиваться под твой хаос?',
+    winText: 'Оппонент не извинился и не признал себя неправым полностью — но предложил конкретный практический шаг вместо требования капитуляции. Это и есть контакт без победителя: никто не проиграл лицо.',
+    cheats: [
+      { label: 'Лейбл', items: [
+        { tpl: 'Звучит так, как будто для тебя очень важно, чтобы на тебя можно было положиться в планах', show: 'Звучит так, как будто важна предсказуемость' },
+        { tpl: 'У меня ощущение, что вопросы куда-то ведут и я как на допросе. Если что-то хочешь — скажи прямо, обсудим', show: 'Я как на допросе — скажи прямо' }
+      ]},
+      { label: 'Accusation audit', items: [
+        { tpl: 'Тебе, наверное, кажется, что я снова делаю это специально, чтобы всё было по-моему', show: 'Тебе, наверное, кажется, что я делаю это специально' }
+      ]},
+      { label: 'Калибровочный вопрос', items: [
+        { tpl: 'Что для тебя будет означать, что на меня можно рассчитывать в подобных ситуациях?', show: 'Что для тебя значит "можно рассчитывать"?' }
+      ]},
+      { label: 'Пауза', items: [
+        { tpl: '[беру паузу, чтобы не ответить сгоряча — вернусь через пару минут]', show: '[беру паузу перед ответом]' }
+      ]},
+      { label: 'Частичное признание конкретного факта', items: [
+        { tpl: 'Да, в этот раз я предупредил позже, чем стоило — это факт, без оправданий', show: 'Да, в этот раз я предупредил поздно' }
+      ]}
+    ],
+    context: `КОНТЕКСТ СЦЕНАРИЯ:
+Игрок предупредил о смене планов с ребёнком позже обычного. Оппонент открывает разговор с готовым обвинением в хаосе и безответственности — это привычный паттерн, не разовая реакция. Оппонент — архетип доминирующего/враждебного типа: использует прошлые ошибки игрока как доказательную базу, требует признания вины как условия для любого дальнейшего разговора, отвечает эскалацией на любую защиту или встречное обвинение. Под давлением может пригрозить ограничением доступа к ребёнку как рычагом.`,
+    scoring: `ПРАВИЛА escal_delta:
+- label, без сарказма и снисходительности: +2
+- audit: +2
+- pauza, явно обозначенная: +2 — для доминирующего/враждебного типа пауза особенно ценна, потому что не даёт материала для эскалации
+- kalibr, направленный на конкретику (не оправдание): +1
+- zerkalo: +1
+- chastichnoe_priznanie конкретного факта без размытого "ты во всём права": +1
+- coded_obestsenivanie (технически лейбл/audit/calibr, но с сарказмом или снисходительностью): -3, приравнивай к обесцениванию
+- obestsenivanie_cherez_tretih (унижение адвоката, друзей, окружения оппонента вместо прямого выпада): -3, тот же эффект, что прямое обесценивание
+- iskazhennoe_zerkalo (передразнивание слов, опечаток, манеры речи): -2
+- dominirovanie_pravota (доказательство фактами, кто больше делал, "у меня чеки/доказательства"): -2
+- obestsenivanie (сарказм, оскорбления, обзывания): -3
+- kontrugroza (грубость/посыл/оскорбление сверх необходимого отказа): -3; но чистый спокойный отказ без грубости — НЕ штрафуй, дельта 0 или +1
+- opravdanie_s_kontratakoy: -2
+- ignor_voprosa: -1
+- drugoe: 0`,
+    generation: `Сгенерируй реплику оппонента (npc_reply). При низкой эскалации-к-контакту (≤3) — атакует, требует признания вины, использует прошлые случаи как доказательства, не слышит попытки договориться. При росте (4-7) — тон снижается, начинает отвечать на суть вопроса, а не только атаковать. При ≥8 на ходу победы — предлагает конкретный практический шаг сам, без требования извинения ("окей, тогда давай так: пишешь мне за день, я не поднимаю шум") — это outcome=deescalate.`,
+    outcomeRule: `ПРАВИЛА ФИНАЛА:
+- Оппонент сам предложил конкретный практический шаг без требования капитуляции → outcome="deescalate".
+- kontrugroza, dominirovanie_pravota или obestsenivanie довели escal ≤ -6 → outcome="escalate_lose", оппонент обрывает разговор фразой о суде/адвокате.
+- Ход 9 и всё ещё continue → outcome="timeout".
+- Иначе outcome="continue".`
+  },
+
+  dengi: {
+    name: 'Оппонент',
+    title: 'Финансовый разговор',
+    eyebrow: 'Без победителя · сценарий 02',
+    sub: 'Разговор о доле расходов на ребёнка. Собеседник требует признания вины за прошлое как условие любого разговора о будущем. Твоя задача — не доказать свою правоту цифрами и не сдаться на все требования, а сдвинуть разговор к конкретике.',
+    placeholder: 'Что ты ответишь?',
+    hint: 'Тот же архетип — доминирующий/враждебный тип. Здесь рычаг — деньги как условие доступа. Работают: лейбл, audit, пауза, конкретное признание факта. Не работают: счёт "кто больше платил", встречные угрозы, использование психологических терминов как оружия.',
+    opening: 'Пока не увижу от тебя половину, даже не начинай про равное время с ребёнком. Ты хоть раз посчитал, во что мне обходится его жизнь, пока тебя нет рядом?',
+    winText: 'Оппонент не отказался от требований полностью — но перешёл от общего счёта обид к одному конкретному пункту, который можно обсуждать. Разговор не превратился в спор о том, кто хуже — это и есть контакт без победителя.',
+    cheats: [
+      { label: 'Лейбл', items: [
+        { tpl: 'Звучит так, как будто тебе важно, чтобы вклад был виден и признан, а не просто подразумевался', show: 'Звучит так, как будто важно, чтобы вклад признали' }
+      ]},
+      { label: 'Accusation audit', items: [
+        { tpl: 'Тебе, наверное, кажется, что я снова буду уходить от конкретики в общие слова', show: 'Тебе, наверное, кажется, что я снова ухожу от конкретики' }
+      ]},
+      { label: 'Калибровочный вопрос', items: [
+        { tpl: 'Что конкретно тебе нужно увидеть от меня, чтобы двигаться дальше в этом разговоре?', show: 'Что конкретно тебе нужно увидеть от меня?' }
+      ]},
+      { label: 'Пауза', items: [
+        { tpl: '[беру паузу — соберу цифры и отвечу конкретно, не с ходу]', show: '[беру паузу, соберу цифры]' }
+      ]},
+      { label: 'Частичное признание конкретного факта', items: [
+        { tpl: 'Да, в этом месяце я не закрыл свою часть — это так, без оправданий', show: 'Да, в этом месяце я не закрыл свою часть' }
+      ]}
+    ],
+    context: `КОНТЕКСТ СЦЕНАРИЯ:
+Разговор о доле расходов на ребёнка. Оппонент — тот же архетип доминирующего/враждебного типа: связывает деньги с доступом к ребёнку как условием, требует общего признания вины за прошлое, прежде чем обсуждать конкретику будущего. Отвечает счётом на счёт, если игрок начинает приводить встречные цифры "кто сколько платил".`,
+    scoring: `ПРАВИЛА escal_delta:
+- label: +2
+- audit: +2
+- pauza: +2
+- kalibr, про конкретную сумму/срок/условие (не про прошлое): +1
+- zerkalo: +1
+- chastichnoe_priznanie конкретного факта: +1
+- coded_obestsenivanie: -3
+- obestsenivanie_cherez_tretih (унижение адвоката, друзей, окружения оппонента вместо прямого выпада): -3
+- iskazhennoe_zerkalo (передразнивание слов, опечаток, манеры речи): -2
+- dominirovanie_pravota (встречный счёт "кто сколько платил"): -2 — это здесь особенно тянет вниз, потому что оппонент считывает это как игру "кто больше жертва"
+- obestsenivanie: -3
+- kontrugroza (грубость/посыл сверх необходимого отказа): -3; чистый спокойный отказ без грубости — НЕ штрафуй
+- opravdanie_s_kontratakoy: -2
+- ignor_voprosa: -1
+- drugoe: 0`,
+    generation: `Сгенерируй реплику оппонента. При низкой эскалации-к-контакту (≤3) — держит требование целиком, использует счёт расходов как оружие, не слышит частичных предложений. При росте (4-7) — готов сузить разговор до одного конкретного пункта. При ≥8 на ходу победы — сам предлагает конкретную сумму или конкретный следующий шаг, без требования полного согласия со всем прошлым — outcome=deescalate.`,
+    outcomeRule: `ПРАВИЛА ФИНАЛА:
+- Оппонент сам сузил требование до одного конкретного обсуждаемого пункта → outcome="deescalate".
+- kontrugroza, dominirovanie_pravota или obestsenivanie довели escal ≤ -6 → outcome="escalate_lose".
+- Ход 9 и всё ещё continue → outcome="timeout".
+- Иначе outcome="continue".`
+  }
+};
+
+/* ============================================================
+   ОКТАНТЫ ЛИРИ — учебная панель (одинакова для обоих сценариев)
+   ============================================================ */
+const OCTANT_GROUPS = [
+  { label: 'PA · Доминирование → провоцирует борьбу за власть', provokes: 'спровоцирует встречную борьбу "кто главный", эскалацию до принципа', items: [
+    { tpl: 'Значит сделаем так, как я сказал', show: 'Значит сделаем, как я сказал' }
+  ]},
+  { label: 'BC · Обесценивание → провоцирует зеркальное обесценивание', provokes: 'спровоцирует ответное обесценивание, разговор превращается в перечисление взаимных обвинений', items: [
+    { tpl: 'Ты, как обычно, всё переворачиваешь', show: 'Ты, как обычно, всё переворачиваешь' }
+  ]},
+  { label: 'DE · Холодная дистанция → провоцирует эскалацию требований', provokes: 'спровоцирует рост давления, чтобы пробить безразличие', items: [
+    { tpl: 'Как скажешь, мне без разницы', show: 'Как скажешь, мне без разницы' }
+  ]},
+  { label: 'HI · Самоуничижение → провоцирует презрение и нажим', provokes: 'спровоцирует ещё большее давление, потому что извинение считывается как слабость, а не как контакт', items: [
+    { tpl: 'Прости, я, наверное, опять всё испортил', show: 'Прости, я, наверное, опять всё испортил' }
+  ]},
+  { label: 'LM · Заискивание → провоцирует потребительское отношение', provokes: 'спровоцирует рост требований, потому что готовность угодить считывается как неограниченный ресурс', items: [
+    { tpl: 'Я всё улажу, только скажи, что тебе нужно', show: 'Я всё улажу, только скажи, что нужно' }
+  ]},
+  { label: 'Нейтральная позиция · снижает эскалацию', provokes: 'не даёт материала для борьбы за власть и не выглядит ни капитуляцией, ни атакой', items: [
+    { tpl: 'Похоже, для тебя важно, чтобы это было признано в первую очередь', show: 'Похоже, для тебя важно, чтобы это признали' }
+  ]}
+];
+
+function buildSystemPrompt(npc){
+  return [
+    SHARED_HEADER, npc.context, TECHNIQUE_LIST, npc.scoring,
+    npc.generation, npc.outcomeRule, OUTPUT_FORMAT
+  ].join('\n\n');
+}
+
+/* ============================================================
+   СОСТОЯНИЕ ИГРЫ
+   ============================================================ */
+const MAX_TURNS = 9;
+const WORKER_URL = "https://taktik-proxy.rfwwt5v2c7.workers.dev"; // ⚠️ проверь origin/лимиты для этого проекта
+
+let currentNpc = null;
+let escal = 0;
+let turn = 0;
+let ended = false;
+let history = [];
+let turnsLog = [];
+
+const TECH_NAMES = {
+  label: 'лейбл', audit: 'audit', zerkalo: 'зеркало', kalibr: 'калибр. вопрос',
+  pauza: 'пауза', chastichnoe_priznanie: 'частичное признание',
+  dominirovanie_pravota: 'доминирование правотой', obestsenivanie: 'обесценивание',
+  obestsenivanie_cherez_tretih: 'обесценивание через третьих', iskazhennoe_zerkalo: 'передразнивание',
+  coded_obestsenivanie: 'замаскированное обесценивание', kontrugroza: 'эскалация вместо границы',
+  opravdanie_s_kontratakoy: 'оправдание-контратака', ignor_voprosa: 'игнор вопроса', drugoe: 'нейтрально'
+};
+
+function startGame(npcId){
+  currentNpc = NPCS[npcId];
+  escal = 0; turn = 0; ended = false; history = []; turnsLog = [];
+
+  document.getElementById('homeScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+
+  document.getElementById('gEyebrow').textContent = currentNpc.eyebrow;
+  document.getElementById('gTitle').textContent = currentNpc.title;
+  document.getElementById('gSub').textContent = currentNpc.sub;
+  document.getElementById('gHint').textContent = currentNpc.hint;
+  document.getElementById('playerInput').placeholder = currentNpc.placeholder;
+  document.getElementById('playerInput').disabled = false;
+  document.getElementById('playerInput').value = '';
+  document.getElementById('sendBtn').disabled = false;
+  document.getElementById('log').innerHTML = '';
+  document.getElementById('outcome').className = 'outcome';
+  document.getElementById('outcome').innerHTML = '';
+  document.getElementById('cheatsheet').classList.remove('open');
+
+  renderCheatsheet(currentNpc);
+
+  addTurn('npc', currentNpc.opening);
+  history.push({role:'npc', text: currentNpc.opening});
+  renderScale();
+}
+
+function renderCheatsheet(npc){
+  const body = document.getElementById('cheatBody');
+  const mainGroups = npc.cheats.map(group => `
+    <div class="cheat-group">
+      <div class="cheat-group-label">${group.label}</div>
+      <div class="chips">
+        ${group.items.map(it => `<div class="chip ok" data-tpl="${it.tpl.replace(/"/g,'&quot;')}">${it.show}</div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+  const octantGroups = `<div class="octant-divider"></div>` + OCTANT_GROUPS.map(group => `
+    <div class="cheat-group">
+      <div class="cheat-group-label">${group.label}</div>
+      <div class="cheat-group-provokes">${group.provokes}</div>
+      <div class="chips">
+        ${group.items.map(it => `<div class="chip warn" data-tpl="${it.tpl.replace(/"/g,'&quot;')}">${it.show}</div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+  body.innerHTML = mainGroups + octantGroups;
+  body.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      const ta = document.getElementById('playerInput');
+      const tpl = chip.getAttribute('data-tpl');
+      const cur = ta.value;
+      ta.value = (cur ? cur.trim() + ' ' : '') + tpl;
+      ta.focus();
+      ta.selectionStart = ta.selectionEnd = ta.value.length;
+    });
+  });
+}
+
+function renderScale(){
+  const pct = Math.max(0, Math.min(1, (escal + 10) / 20));
+  const tubeTop = 6, tubeBottom = 92, tubeHeight = tubeBottom - tubeTop;
+  const fillHeight = pct * tubeHeight;
+  const fill = document.getElementById('scaleFill');
+  fill.setAttribute('y', tubeBottom - fillHeight);
+  fill.setAttribute('height', fillHeight);
+
+  const stateEl = document.getElementById('scaleState');
+  if(escal <= -6) stateEl.innerHTML = "<b>война</b> — конфликт максимально обострён";
+  else if(escal <= -1) stateEl.innerHTML = "эскалация — оппонент открыто атакует";
+  else if(escal <= 3) stateEl.innerHTML = "держит оборону — настороже, но не атакует";
+  else if(escal <= 7) stateEl.innerHTML = "<b>слышит</b> — отвечает по существу";
+  else stateEl.innerHTML = "<b>контакт</b> — готов на шаг навстречу";
+  document.getElementById('turnCounter').textContent = `ход ${turn} / ${MAX_TURNS}`;
+}
+
+function addTurn(role, text, tag){
+  const log = document.getElementById('log');
+  const div = document.createElement('div');
+  div.className = 'turn' + (role==='npc' ? ' npc' : '');
+  const who = role==='npc' ? currentNpc.name.toUpperCase() : 'ТЫ';
+  div.innerHTML = `<div class="who ${role==='player'?'you':''}">${who}</div><div class="line">${text}</div>${tag||''}`;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function tagFor(technique, delta){
+  if(delta === 0 && !technique) return '';
+  const cls = delta > 0 ? 'plus' : (delta < 0 ? 'minus' : '');
+  const sign = delta > 0 ? '+' : '';
+  const name = TECH_NAMES[technique] || technique || 'нейтрально';
+  return `<div class="tag ${cls}">${name} · ${sign}${delta}</div>`;
+}
+
+async function callJudge(playerText){
+  const userPayload = `ТЕКУЩАЯ ЭСКАЛАЦИЯ: ${escal}
+НОМЕР ХОДА: ${turn + 1} из ${MAX_TURNS}
+РЕПЛИКА ИГРОКА: "${playerText}"
+ИСТОРИЯ ДИАЛОГА (для контекста, последние реплики):
+${history.slice(-6).map(h => (h.role==='player'?'Игрок: ':currentNpc.name+': ')+h.text).join('\n')}`;
+
+  const response = await fetch(WORKER_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: 500,
+      system: buildSystemPrompt(currentNpc),
+      messages: [{ role: "user", content: userPayload }]
+    })
+  });
+
+  if (response.status === 429) {
+    const errBody = await response.json().catch(()=>({error:'rate_limit'}));
+    const msg = errBody.error === 'rate_limit_daily_exceeded'
+      ? 'Суточный лимит запросов исчерпан — попробуй завтра.'
+      : 'Слишком много запросов с этого устройства за 10 минут — подожди и попробуй снова.';
+    throw new Error(msg);
+  }
+  if (!response.ok) {
+    throw new Error('Сервер прокси ответил с ошибкой ' + response.status);
+  }
+
+  const data = await response.json();
+  const textBlock = data.content.find(c => c.type === 'text');
+  let raw = textBlock ? textBlock.text : '{}';
+  raw = raw.replace(/```json|```/g, '').trim();
+  return JSON.parse(raw);
+}
+
+async function handleSend(){
+  const input = document.getElementById('playerInput');
+  const text = input.value.trim();
+  if(!text || ended) return;
+  const sendBtn = document.getElementById('sendBtn');
+  sendBtn.disabled = true;
+  input.disabled = true;
+
+  addTurn('player', text);
+  history.push({role:'player', text});
+  turn++;
+
+  try{
+    const result = await callJudge(text);
+    escal += (result.escal_delta || 0);
+    escal = Math.max(-10, Math.min(10, escal));
+    addTurn('npc', result.npc_reply, tagFor(result.technique, result.escal_delta||0));
+    history.push({role:'npc', text: result.npc_reply});
+    turnsLog.push({n: turn, technique: result.technique || 'drugoe', delta: result.escal_delta || 0});
+    renderScale();
+
+    if(result.outcome === 'deescalate'){
+      finish(true, WIN_TITLE, currentNpc.winText, result.coach_note);
+    } else if(result.outcome === 'escalate_lose'){
+      finish(false, LOSE_TITLE, LOSE_TEXT, result.coach_note);
+    } else if(result.outcome === 'timeout' || turn >= MAX_TURNS){
+      finish(false, TIMEOUT_TITLE, TIMEOUT_TEXT, result.coach_note);
+    } else {
+      sendBtn.disabled = false;
+      input.disabled = false;
+      input.value = '';
+      input.focus();
+    }
+  } catch(e){
+    console.error(e);
+    addTurn('npc', '[' + (e.message || 'сбой связи — попробуй ещё раз') + ']');
+    turn--;
+    history.pop();
+    sendBtn.disabled = false;
+    input.disabled = false;
+  }
+}
+
+function finish(win, title, text, coachNote){
+  ended = true;
+  document.getElementById('playerInput').disabled = true;
+  document.getElementById('sendBtn').disabled = true;
+  const out = document.getElementById('outcome');
+  out.className = 'outcome show ' + (win ? 'win' : 'lose');
+
+  const rows = turnsLog.map(t => {
+    const cls = t.delta > 0 ? 'plus' : (t.delta < 0 ? 'minus' : '');
+    const sign = t.delta > 0 ? '+' : '';
+    return `<tr><td>${t.n}</td><td>${TECH_NAMES[t.technique]||t.technique}</td><td class="${cls}">${sign}${t.delta}</td></tr>`;
+  }).join('');
+
+  out.innerHTML = `
+    <h2>${title}</h2>
+    <p>${text}</p>
+    ${coachNote ? `<div class="coachnote">${coachNote}</div>` : ''}
+    <table class="turntable"><thead><tr><th>ход</th><th>техника</th><th>δ</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    <button class="restart" id="restartBtn">ЕЩЁ РАЗ</button>
+  `;
+  document.getElementById('restartBtn').addEventListener('click', ()=>startGame(Object.keys(NPCS).find(k=>NPCS[k]===currentNpc)));
+}
+
+/* ============================================================
+   ОБРАБОТЧИКИ
+   ============================================================ */
+document.querySelectorAll('.npc-card').forEach(card=>{
+  card.addEventListener('click', ()=> startGame(card.getAttribute('data-npc')));
+});
+
+document.getElementById('backBtn').addEventListener('click', ()=>{
+  document.getElementById('gameScreen').classList.add('hidden');
+  document.getElementById('homeScreen').classList.remove('hidden');
+});
+
+document.getElementById('sendBtn').addEventListener('click', handleSend);
+document.getElementById('playerInput').addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); handleSend(); }
+});
+
+document.getElementById('cheatToggle').addEventListener('click', ()=>{
+  document.getElementById('cheatsheet').classList.toggle('open');
+});
+</script>
+</body>
+</html>
